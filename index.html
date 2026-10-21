@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clarinet Corner</title>
+  <meta name="description" content="Beginner B♭ clarinet songs with sheet music, play-along and fingering charts.">
+  <link rel="stylesheet" href="vendor/abcjs/abcjs-audio.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Clarinet Corner</h1>
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab" data-view="songs" aria-selected="true">Songs</button>
+      <button role="tab" class="tab" data-view="chart" aria-selected="false">Fingering chart</button>
+    </nav>
+  </header>
+
+  <section class="settings" aria-label="Settings">
+    <label class="switch"><input type="checkbox" id="opt-noacc"><span>No sharps or flats</span></label>
+    <label class="switch"><input type="checkbox" id="opt-names"><span>Show note names</span></label>
+    <label class="switch"><input type="checkbox" id="opt-concert"><span>Sound like a real B♭ clarinet</span></label>
+    <label class="switch"><input type="checkbox" id="opt-metronome"><span>Metronome + count-in</span></label>
+    <label class="switch"><input type="checkbox" id="opt-big"><span>Big music</span></label>
+  </section>
+
+  <main id="view-songs" class="view songs-view">
+    <aside class="song-list" aria-label="Songs">
+      <ul id="song-list"></ul>
+      <p id="hidden-note" class="muted small"></p>
+    </aside>
+
+    <article class="player">
+      <div class="song-head">
+        <div>
+          <h2 id="song-title"></h2>
+          <p id="song-meta" class="muted"></p>
+        </div>
+        <label class="learned"><input type="checkbox" id="learned"> I can play this!</label>
+      </div>
+      <p id="song-tip" class="tip"></p>
+
+      <div id="paper" class="paper"></div>
+      <div id="audio" class="audio"></div>
+      <p id="audio-msg" class="muted small"></p>
+
+      <div class="below">
+        <section class="notes-used">
+          <h3>Notes in this song</h3>
+          <p class="muted small">Tap a note (here or on the music) to see its fingering and hear it.</p>
+          <div id="note-chips" class="chips"></div>
+        </section>
+        <section id="fingering-panel" class="fingering-panel" aria-live="polite"></section>
+      </div>
+    </article>
+  </main>
+
+  <main id="view-chart" class="view chart-view" hidden>
+    <p class="muted">Black = press it down. White = leave it open. Notes are written pitch for B♭ clarinet.
+      Everything from the B on the middle line of the staff and up uses the <strong>register key</strong>: that's "the break".</p>
+    <div id="chart" class="chart"></div>
+  </main>
+
+  <footer class="foot muted small">
+    Music rendering by <a href="https://www.abcjs.net/">abcjs</a>. Traditional songs are public domain;
+    "Iron Man" is a short riff excerpt for practice only.
+  </footer>
+
+  <script src="vendor/abcjs/abcjs-basic-min.js"></script>
+  <script src="js/songs.js"></script>
+  <script src="js/fingerings.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
