@@ -270,6 +270,9 @@
       midiTranspose: shift + (state.concert ? CONCERT_SHIFT : 0),
     };
     if (state.metronome) Object.assign(params, { drum: drumPattern(visualObj), drumBars: 1, drumIntro: 1 });
+    // abcjs's setTune() doesn't clear its "already loaded" flag, so without this
+    // the play button keeps playing whichever song was loaded first.
+    synthControl.isLoaded = false;
     synthControl.setTune(visualObj, false, params)
       .then(() => { $('#audio-msg').textContent = 'Tip: the % box next to the play button changes the speed. Try 50% to start.'; })
       .catch(err => { $('#audio-msg').textContent = 'Audio couldn\'t load: ' + (err && err.message ? err.message : err); });
