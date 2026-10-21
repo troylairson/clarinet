@@ -36,3 +36,8 @@ Then run `npm test`. It checks that every bar adds up, that the no-sharps/flats 
 
 - Fingerings are standard Boehm-system fingerings. Check with a teacher if something feels off.
 - "Iron Man" (Black Sabbath, 1970) is under copyright. Only a short, simplified riff is included, for personal practice.
+
+## Hosting
+
+Every push to `main` or `claude/serene-dirac-v2fomi` runs the song checks and publishes the site to GitHub Pages
+(`.github/workflows/pages.yml`). The live site is at https://troylairson.github.io/clarinet/.
