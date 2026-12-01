@@ -19,12 +19,14 @@ Playback downloads the clarinet sound from abcjs's online soundfont, so audio ne
 - **"No sharps or flats" toggle** (on by default). Moves every song to written C major / A minor and hides any song that would still need accidentals. Turn it off to see songs in their usual keys.
 - **Note names** printed under every note.
 - **Play-along** that sounds like a real B♭ clarinet (a whole step below written pitch), with a speed control, looping, and the current note highlighted.
+- **Speed buttons**: 60 / 80 / 100 / 120 bpm, the song's own tempo, and ±5.
+- **Listen mode**: the app plays a note, listens through the microphone until you play it back (with an in-tune meter, and tells you if you're too high or too low), then moves on to the next note. Tap any note on the music to jump there. Needs microphone permission, and an https page such as GitHub Pages.
 - **Metronome + count-in**.
 - **Fingering diagrams.** Tap any note on the music or in "Notes in this song" to see how to finger it and hear it. During playback, the diagram follows along.
 - **"Crosses the break" badge**, so you know which songs need the register key.
 - **Fingering chart tab** for written E3 to E5.
 - **"I can play this!"** checkmarks, saved in your browser.
-- Works on phones, with a "Big music" option.
+- Built for phones: large touch buttons, settings folded away, and a "Big music" option.
 
 ## Adding a song
 

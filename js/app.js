@@ -1,4 +1,4 @@
-/* global ABCJS, SONGS, FINGERINGS, Music */
+/* global ABCJS, SONGS, FINGERINGS, Music, Pitch */
 (() => {
   const $ = sel => document.querySelector(sel);
   const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
@@ -28,11 +28,14 @@
     metronome: store.get('metronome', false),
     big: store.get('big', false),
     learned: store.get('learned', {}),
+    bpm: store.get('bpm', null), // null = the song's own tempo
+    demo: store.get('demo', true),
   };
 
   let visualObj = null;
   let synthControl = null;
   let elToNote = new Map();
+  let songNotes = [];
   let lastHighlighted = [];
 
   const song = () => SONGS.find(s => s.id === state.songId) || SONGS[0];
@@ -92,6 +95,7 @@
 
   // ---------- sheet music ----------
   function renderSong() {
+    stopListen();
     const s = song();
     const shift = shiftFor(s);
     $('#song-title').textContent = s.title;
@@ -109,11 +113,14 @@
       wrap: { minSpacing: 1.3, maxSpacing: 2.7, preferredMeasuresPerLine: perLine },
       paddingbottom: state.names ? 30 : 10,
       clickListener: abcElem => {
-        if (abcElem && abcElem._note) pickNote(abcElem._note, true);
+        if (!abcElem || !abcElem._note) return;
+        if (listen.active) listenGoTo(songNotes.indexOf(abcElem._note));
+        else pickNote(abcElem._note, true);
       },
     })[0];
 
     const sum = Music.summarize(visualObj);
+    songNotes = sum.notes;
     elToNote = new Map();
     for (const n of sum.notes) {
       n.el._note = n;
@@ -214,11 +221,11 @@
   }
 
   // ---------- sound ----------
-  function playNote(writtenMidi) {
+  function playNote(writtenMidi, pitch = soundingPitch(writtenMidi), duration = 0.5) {
     if (!ABCJS.synth.supportsAudio()) return;
     try {
       ABCJS.synth.playEvent(
-        [{ pitch: soundingPitch(writtenMidi), volume: 90, start: 0, duration: 0.5, instrument: CLARINET, gap: 0 }],
+        [{ pitch, volume: 90, start: 0, duration, instrument: CLARINET, gap: 0 }],
         [], 1000,
       ).catch(() => {});
     } catch { /* audio not ready */ }
@@ -258,7 +265,7 @@
     if (!synthControl) {
       synthControl = new ABCJS.synth.SynthController();
       synthControl.load('#audio', cursorControl, {
-        displayLoop: true, displayRestart: true, displayPlay: true, displayProgress: true, displayWarp: true,
+        displayLoop: true, displayRestart: true, displayPlay: true, displayProgress: true, displayWarp: false,
       });
     } else {
       try { synthControl.pause(); } catch { /* not playing */ }
@@ -273,10 +280,197 @@
     // abcjs's setTune() doesn't clear its "already loaded" flag, so without this
     // the play button keeps playing whichever song was loaded first.
     synthControl.isLoaded = false;
+    applyTempo(false);
     synthControl.setTune(visualObj, false, params)
-      .then(() => { $('#audio-msg').textContent = 'Tip: the % box next to the play button changes the speed. Try 50% to start.'; })
+      .then(() => { $('#audio-msg').textContent = ''; })
       .catch(err => { $('#audio-msg').textContent = 'Audio couldn\'t load: ' + (err && err.message ? err.message : err); });
   }
+
+  // ---------- speed ----------
+  const songBpm = () => (visualObj && visualObj.getBpm && visualObj.getBpm()) || 90;
+
+  // abcjs sets speed as a percentage ("warp") of the song's own tempo.
+  // `live` restarts loaded audio at the new speed; otherwise it applies on the next play.
+  function applyTempo(live) {
+    const base = songBpm();
+    const bpm = state.bpm || base;
+    $('#tempo-value').textContent = `${bpm} bpm`;
+    document.querySelectorAll('.tempo-buttons button').forEach(b => {
+      const v = b.dataset.bpm;
+      b.classList.toggle('active', v === 'song' ? !state.bpm : Number(v) === state.bpm);
+    });
+    if (!synthControl) return;
+    const warp = Math.max(1, Math.round((bpm / base) * 100));
+    if (live && synthControl.isLoaded) synthControl.setWarp(warp).catch(() => {});
+    else synthControl.warp = warp;
+  }
+
+  document.querySelectorAll('.tempo-buttons button').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.bpm;
+    const current = state.bpm || songBpm();
+    if (v === 'song') state.bpm = null;
+    else if (v[0] === '+' || v[0] === '-') state.bpm = Math.min(200, Math.max(30, current + Number(v)));
+    else state.bpm = Number(v);
+    store.set('bpm', state.bpm);
+    applyTempo(true);
+  }));
+
+  // ---------- listen mode ----------
+  // Plays the next note, listens through the microphone until the player
+  // holds that note, then moves on.
+  const HOLD_CHECKS = 5; // matching checks in a row needed (about a quarter second)
+  const CHECK_MS = 50;
+  const listen = {
+    active: false, i: 0, phase: 'idle', armed: false, hits: 0, correct: 0,
+    stream: null, ctx: null, analyser: null, buf: null, timer: null, wait: null,
+  };
+
+  function listenMsg(text) { $('#listen-status').textContent = text; }
+
+  async function startListen() {
+    const err = $('#listen-error');
+    err.hidden = true;
+    if (!songNotes.length) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      err.textContent = 'This browser can\'t use the microphone here. Listen mode needs a secure (https) page.';
+      err.hidden = false;
+      return;
+    }
+    try { synthControl && synthControl.pause(); } catch { /* not playing */ }
+    clearHighlight();
+    try {
+      // Turn off phone-call style processing, which mangles musical notes.
+      listen.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+    } catch (e) {
+      err.textContent = 'I couldn\'t use the microphone (' + (e && e.message ? e.message : e) +
+        '). Check that this site is allowed to use it.';
+      err.hidden = false;
+      return;
+    }
+    listen.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = listen.ctx.createMediaStreamSource(listen.stream);
+    listen.analyser = listen.ctx.createAnalyser();
+    listen.analyser.fftSize = 2048;
+    source.connect(listen.analyser);
+    listen.buf = new Float32Array(listen.analyser.fftSize);
+    listen.active = true;
+    listen.correct = 0;
+    listen.timer = setInterval(listenCheck, CHECK_MS);
+    $('#listen-start').hidden = true;
+    $('#listen-live').hidden = false;
+    document.querySelectorAll('#paper .got').forEach(e => e.classList.remove('got'));
+    listenGoTo(0);
+    $('#listen').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function stopListen() {
+    if (!listen.active) return;
+    listen.active = false;
+    clearInterval(listen.timer);
+    clearTimeout(listen.wait);
+    if (listen.stream) listen.stream.getTracks().forEach(t => t.stop());
+    if (listen.ctx) listen.ctx.close().catch(() => {});
+    Object.assign(listen, { stream: null, ctx: null, analyser: null, phase: 'idle' });
+    $('#listen-start').hidden = false;
+    $('#listen-live').hidden = true;
+  }
+
+  // A B♭ clarinet sounds a whole step below written, whatever the playback setting.
+  const realPitch = n => n.midi + CONCERT_SHIFT;
+
+  function listenGoTo(i) {
+    clearTimeout(listen.wait);
+    listen.i = i;
+    listen.hits = 0;
+    listen.armed = false;
+    $('#listen-needle').hidden = true;
+    if (i < 0) return;
+    if (i >= songNotes.length) {
+      listen.phase = 'finished';
+      $('#listen-count').textContent = '';
+      $('#listen-name').textContent = '🎉';
+      $('#listen-fingering').innerHTML = '';
+      listenMsg(`You played the whole song! ${listen.correct} of ${songNotes.length} notes.`);
+      return;
+    }
+    const n = songNotes[i];
+    pickNote(n, false);
+    $('#listen-count').textContent = `Note ${i + 1} of ${songNotes.length}`;
+    $('#listen-name').textContent = n.label;
+    $('#listen-name').dataset.midi = n.midi;
+    const f = FINGERINGS[n.midi];
+    $('#listen-fingering').innerHTML = f ? fingeringSvg(f.keys, n.name) : '';
+    if (state.demo) {
+      demoNote(n);
+    } else {
+      // Without a demo note there's no echo to ignore; only a repeated note
+      // needs a fresh start, so holding one long note doesn't count twice.
+      listen.armed = i === 0 || songNotes[i - 1].midi !== n.midi;
+      listen.phase = 'listen';
+      listenMsg(`Play ${n.label}`);
+    }
+  }
+
+  function demoNote(n) {
+    clearTimeout(listen.wait);
+    listen.phase = 'demo';
+    listen.hits = 0;
+    listen.armed = false;
+    listenMsg('Listen…');
+    playNote(n.midi, realPitch(n), 0.6);
+    // Don't listen while our own note is still coming out of the speaker.
+    listen.wait = setTimeout(() => { listen.phase = 'listen'; listenMsg(`Your turn: play ${n.label}`); }, 1000);
+  }
+
+  function listenCheck() {
+    if (!listen.active || listen.phase !== 'listen') return;
+    const n = songNotes[listen.i];
+    listen.analyser.getFloatTimeDomainData(listen.buf);
+    const found = Pitch.detect(listen.buf, listen.ctx.sampleRate);
+    const needle = $('#listen-needle');
+    if (!found) {
+      // Silence: ready for a fresh note (so repeated notes need a new breath or tongue).
+      listen.armed = true;
+      listen.hits = 0;
+      needle.hidden = true;
+      return;
+    }
+    const diff = Pitch.hzToMidi(found.hz) - realPitch(n);
+    needle.hidden = Math.abs(diff) > 1;
+    needle.style.left = `${50 + Math.max(-1, Math.min(1, diff)) * 50}%`;
+    if (Math.abs(diff) >= 0.5) {
+      listen.armed = true;
+      listen.hits = 0;
+      const playedWritten = Math.round(Pitch.hzToMidi(found.hz)) - CONCERT_SHIFT;
+      listenMsg(`That's ${noteName(playedWritten).replace(/-?\d+$/, '')}. Go ${diff < 0 ? 'higher' : 'lower'} to ${n.label}.`);
+      return;
+    }
+    if (!listen.armed) { listenMsg(`Take a breath, then play ${n.label} again`); return; }
+    listen.hits++;
+    listenMsg(Math.abs(diff) < 0.2 ? `Yes, ${n.label}! Hold it…` : `${n.label}, a little ${diff < 0 ? 'low' : 'high'}. Hold it…`);
+    if (listen.hits >= HOLD_CHECKS) {
+      listen.phase = 'got';
+      listen.correct++;
+      listenMsg('✓ Nice!');
+      for (const e of (n.el.abselem && n.el.abselem.elemset) || []) e.classList.add('got');
+      listen.wait = setTimeout(() => listenGoTo(listen.i + 1), 600);
+    }
+  }
+
+  $('#listen-start').addEventListener('click', startListen);
+  $('#listen-stop').addEventListener('click', stopListen);
+  $('#listen-skip').addEventListener('click', () => listen.phase !== 'finished' && listenGoTo(listen.i + 1));
+  $('#listen-restart').addEventListener('click', () => {
+    listen.correct = 0;
+    document.querySelectorAll('#paper .got').forEach(e => e.classList.remove('got'));
+    listenGoTo(0);
+  });
+  $('#listen-hear').addEventListener('click', () => {
+    const n = songNotes[listen.i];
+    if (n && listen.phase !== 'got') demoNote(n);
+  });
 
   // ---------- fingering chart tab ----------
   function renderChart() {
@@ -318,6 +512,10 @@
   bindToggle('#opt-concert', 'concert', renderSong);
   bindToggle('#opt-metronome', 'metronome', renderSong);
   bindToggle('#opt-big', 'big', renderSong);
+  bindToggle('#opt-demo', 'demo', () => {});
+
+  // On phones, start with the settings folded away to leave room for the music.
+  if (window.innerWidth < 640) $('#settings').open = false;
 
   $('#learned').addEventListener('change', e => {
     if (e.target.checked) state.learned[state.songId] = true;

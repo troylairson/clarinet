@@ -17,13 +17,16 @@
     </nav>
   </header>
 
-  <section class="settings" aria-label="Settings">
-    <label class="switch"><input type="checkbox" id="opt-noacc"><span>No sharps or flats</span></label>
-    <label class="switch"><input type="checkbox" id="opt-names"><span>Show note names</span></label>
-    <label class="switch"><input type="checkbox" id="opt-concert"><span>Sound like a real B♭ clarinet</span></label>
-    <label class="switch"><input type="checkbox" id="opt-metronome"><span>Metronome + count-in</span></label>
-    <label class="switch"><input type="checkbox" id="opt-big"><span>Big music</span></label>
-  </section>
+  <details class="settings-wrap" id="settings" open>
+    <summary>Settings</summary>
+    <div class="settings">
+      <label class="switch"><input type="checkbox" id="opt-noacc"><span>No sharps or flats</span></label>
+      <label class="switch"><input type="checkbox" id="opt-names"><span>Show note names</span></label>
+      <label class="switch"><input type="checkbox" id="opt-concert"><span>Sound like a real B♭ clarinet</span></label>
+      <label class="switch"><input type="checkbox" id="opt-metronome"><span>Metronome + count-in</span></label>
+      <label class="switch"><input type="checkbox" id="opt-big"><span>Big music</span></label>
+    </div>
+  </details>
 
   <main id="view-songs" class="view songs-view">
     <aside class="song-list" aria-label="Songs">
@@ -42,8 +45,50 @@
       <p id="song-tip" class="tip"></p>
 
       <div id="paper" class="paper"></div>
-      <div id="audio" class="audio"></div>
+      <div id="audio" class="audio abcjs-large"></div>
+      <div class="tempo" role="group" aria-label="Speed">
+        <span class="tempo-label">Speed <strong id="tempo-value"></strong></span>
+        <div class="tempo-buttons">
+          <button type="button" data-bpm="-5" aria-label="5 slower">−5</button>
+          <button type="button" data-bpm="60">60</button>
+          <button type="button" data-bpm="80">80</button>
+          <button type="button" data-bpm="100">100</button>
+          <button type="button" data-bpm="120">120</button>
+          <button type="button" data-bpm="song">Song</button>
+          <button type="button" data-bpm="+5" aria-label="5 faster">+5</button>
+        </div>
+      </div>
       <p id="audio-msg" class="muted small"></p>
+
+      <section class="listen" id="listen" aria-live="polite">
+        <div class="listen-intro">
+          <div>
+            <h3>Listen mode</h3>
+            <p class="muted small">I play a note, you play it back on your clarinet, then we move on to the next one.</p>
+          </div>
+          <button type="button" id="listen-start" class="big-btn">🎤 Start</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="opt-demo"><span>Play each note for me first</span></label>
+        <p id="listen-error" class="listen-error" hidden></p>
+        <div id="listen-live" class="listen-live" hidden>
+          <div class="listen-main">
+            <div class="listen-target">
+              <div id="listen-count" class="muted small"></div>
+              <div id="listen-name" class="big-name"></div>
+              <p id="listen-status" class="listen-status"></p>
+              <div class="meter" aria-hidden="true"><div class="meter-zone"></div><div id="listen-needle" class="meter-needle" hidden></div></div>
+              <div class="meter-labels muted small"><span>too low</span><span>in tune</span><span>too high</span></div>
+            </div>
+            <div id="listen-fingering"></div>
+          </div>
+          <div class="listen-buttons">
+            <button type="button" id="listen-hear">▶ Hear it</button>
+            <button type="button" id="listen-skip">Skip ⏭</button>
+            <button type="button" id="listen-restart">⟲ Start over</button>
+            <button type="button" id="listen-stop">■ Stop</button>
+          </div>
+        </div>
+      </section>
 
       <div class="below">
         <section class="notes-used">
@@ -71,6 +116,7 @@
   <script src="js/songs.js"></script>
   <script src="js/fingerings.js"></script>
   <script src="js/music.js"></script>
+  <script src="js/pitch.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

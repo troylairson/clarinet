@@ -47,16 +47,18 @@ a { color: var(--accent); }
 .tabs { display: flex; gap: 4px; }
 .tab {
   font: inherit; border: 1px solid var(--line); background: transparent; color: var(--ink);
-  padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  padding: 8px 16px; min-height: 44px; border-radius: 999px; cursor: pointer;
 }
 .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-.settings {
-  display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
+.settings-wrap { border-bottom: 1px solid var(--line); }
+.settings-wrap summary {
+  cursor: pointer; padding: 10px 16px; font-weight: 600; min-height: 44px;
+  display: flex; align-items: center;
 }
-.switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.95rem; }
-.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+.settings { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 16px 10px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.95rem; min-height: 40px; }
+.switch input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 
 .songs-view {
   display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px;
@@ -94,15 +96,52 @@ a { color: var(--accent); }
 .paper .abcjs-note, .paper .abcjs-rest { cursor: pointer; }
 .paper .playing, .paper .playing path { fill: var(--playing) !important; }
 .paper .picked, .paper .picked path { fill: #b4532a !important; }
+.paper .got, .paper .got path { fill: #2f7d4f !important; }
 .paper .note-name { font: 600 13px system-ui, sans-serif; fill: #b4532a; text-anchor: middle; }
 
 .audio { margin-top: 10px; }
 .audio .abcjs-inline-audio { border-radius: var(--radius); background: #3b2a20; }
+.audio.abcjs-large .abcjs-midi-clock { font-size: 1rem; }
+
+/* Speed presets */
+.tempo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.tempo-label { white-space: nowrap; }
+.tempo-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.tempo-buttons button, .listen-buttons button, .big-btn {
+  font: 600 1rem system-ui, sans-serif; min-height: 44px; min-width: 48px; padding: 8px 12px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  cursor: pointer; touch-action: manipulation;
+}
+.tempo-buttons button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Listen mode */
+.listen {
+  margin-top: 16px; padding: 14px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--surface);
+}
+.listen-intro { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.listen-intro p { margin: 4px 0 0; }
+.big-btn { background: var(--accent); border-color: var(--accent); color: #fff; padding: 10px 20px; font-size: 1.1rem; }
+.listen-error { color: var(--warn); margin: 8px 0 0; }
+.listen-live { margin-top: 10px; }
+.listen-main { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.listen-target { text-align: center; min-width: 220px; flex: 1; max-width: 360px; }
+.listen-target .big-name { font-size: 3.5rem; font-weight: 700; line-height: 1.1; }
+.listen-status { font-size: 1.15rem; font-weight: 600; min-height: 2.8em; margin: 6px 0; }
+.listen-live svg.fingering { width: 100px; }
+.meter { position: relative; height: 14px; border-radius: 999px; background: var(--line); margin: 6px 0 2px; }
+.meter-zone { position: absolute; left: 40%; width: 20%; top: 0; bottom: 0; background: var(--ok); opacity: 0.35; border-radius: 999px; }
+.meter-needle {
+  position: absolute; top: -4px; width: 6px; height: 22px; margin-left: -3px;
+  border-radius: 3px; background: var(--ink); transition: left 0.08s linear;
+}
+.meter-labels { display: flex; justify-content: space-between; }
+.listen-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 
 .below { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; margin-top: 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .chip {
-  font: 600 1rem system-ui, sans-serif; min-width: 48px; padding: 8px 10px; cursor: pointer;
+  font: 600 1rem system-ui, sans-serif; min-width: 52px; min-height: 48px; padding: 8px 10px; cursor: pointer;
   border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
 }
 .chip:hover, .chip.active { border-color: var(--accent); background: var(--accent-soft); }
@@ -114,7 +153,7 @@ a { color: var(--accent); }
 }
 .fingering-panel .big-name { font-size: 2rem; font-weight: 700; }
 .fingering-panel button, .chart-card button {
-  font: inherit; margin-top: 6px; padding: 6px 14px; cursor: pointer; border-radius: 999px;
+  font: inherit; margin-top: 6px; padding: 8px 16px; min-height: 44px; cursor: pointer; border-radius: 999px;
   border: 1px solid var(--accent); background: transparent; color: var(--accent);
 }
 
@@ -138,7 +177,21 @@ svg.fingering .divider { stroke: var(--muted); stroke-width: 1; stroke-dasharray
 .foot { max-width: 1200px; margin: 0 auto; padding: 16px; }
 
 @media (max-width: 800px) {
-  .songs-view { grid-template-columns: minmax(0, 1fr); }
+  .songs-view { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 12px; }
+  .song-card { min-height: 64px; padding: 12px 14px; }
+  .song-head h2 { font-size: 1.35rem; }
+  .tip { padding: 8px 12px; font-size: 0.95rem; }
+  .paper { padding: 4px; }
+  .tempo-buttons { width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .tempo-buttons button { min-width: 0; padding: 8px 2px; }
+  .listen { padding: 12px; }
+  .listen-main { flex-wrap: nowrap; gap: 8px; }
+  .listen-target { min-width: 0; }
+  .listen-target .big-name { font-size: 3rem; }
+  .listen-status { font-size: 1.05rem; }
+  .listen-live svg.fingering { width: 84px; margin: 0; }
+  .listen-buttons { display: grid; grid-template-columns: 1fr 1fr; }
+  .listen-buttons button { min-height: 52px; }
   .song-list { min-width: 0; }
   .song-list ul { grid-auto-flow: column; grid-auto-columns: 220px; overflow-x: auto; padding-bottom: 6px; }
   .below { grid-template-columns: 1fr; }
