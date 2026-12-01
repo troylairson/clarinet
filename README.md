@@ -15,7 +15,7 @@ Playback downloads the clarinet sound from abcjs's online soundfont, so audio ne
 
 ## Features
 
-- **12 songs** from Hot Cross Buns up to the Iron Man riff, rated 1–3 stars, with a practice tip for each.
+- **13 songs** from Hot Cross Buns up to the Iron Man riff, rated 1–3 stars, with a practice tip for each.
 - **"No sharps or flats" toggle** (on by default). Moves every song to written C major / A minor and hides any song that would still need accidentals. Turn it off to see songs in their usual keys.
 - **Note names** printed under every note.
 - **Play-along** that sounds like a real B♭ clarinet (a whole step below written pitch), with a speed control, looping, and the current note highlighted.

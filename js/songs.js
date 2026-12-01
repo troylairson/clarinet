@@ -130,6 +130,21 @@ G3/2 A/ G F | E F G2 | D E F2 | E F G2 |
 G3/2 A/ G F | E F G2 | D2 G2 | E C3 |]`,
   },
   {
+    id: 'happy-birthday',
+    title: 'Happy Birthday',
+    origin: 'Mildred & Patty Hill',
+    level: 2,
+    key: 'C',
+    toC: 0,
+    tip: 'It\'s in 3/4: count "1 2 3". It starts with a short pickup ("Hap-py"), and the big leap up to G is on "Happy BIRTH-day dear...".',
+    abc: `M:3/4
+L:1/4
+Q:1/4=100
+K:C
+G,3/4G,/4 | A, G, C | B,2 G,3/4G,/4 | A, G, D | C2 G,3/4G,/4 |
+G E C | B, A, F3/4F/4 | E C D | C3 |]`,
+  },
+  {
     id: 'ode-to-joy',
     title: 'Ode to Joy',
     origin: 'Beethoven, Symphony No. 9',
